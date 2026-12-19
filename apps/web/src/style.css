@@ -1,0 +1,186 @@
+/* Classic desktop controls share a light top edge and two-tone recessed wells. */
+:root {
+  font: 14px Tahoma, "MS Sans Serif", Arial, sans-serif;
+  color: #101010;
+  background: #326c70;
+  --face: #d7d6cf;
+  --raised: inset 1px 1px #fff, inset -1px -1px #404040, inset 2px 2px #e4e3dd, inset -2px -2px #888882;
+  --well: inset 1px 1px #81817d, inset -1px -1px white, inset 2px 2px #363636, inset -2px -2px #e9e8e3;
+  --blue: #092c73;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, dl, dd { margin: 0 }
+h1, h2, h3 { font-size: inherit }
+body { min-width: 300px }
+#root { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100dvh; place-items: center }
+a, button, select, input { color: inherit; font: inherit; border-radius: 0 }
+button, a, .caption, nav, .folder, .title, .view-tools, .toolbar, .body-title, .form-title, .actions, .speed, .elapsed, .status {
+  display: flex; align-items: center; gap: 7px;
+}
+button, a {
+  text-decoration: none; cursor: pointer; justify-content: center;
+  background: var(--face); box-shadow: var(--raised); border: none;
+  min-height: 29px; padding: 4px 13px; white-space: nowrap;
+}
+button:not(:disabled):active, a:active { box-shadow: var(--well) }
+button:disabled { cursor: default; color: #777; text-shadow: 1px 1px white }
+.primary { outline: 1px solid #1c1c1c }
+:focus-visible { outline: 1px dotted black; outline-offset: -5px }
+button:hover:not(:disabled), a:hover { background: #e5e4de }
+svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.9 }
+.window, dialog { background: var(--face); box-shadow: var(--raised); padding: 4px }
+.chooser { width: min(790px, 96%); margin: 20px auto; filter: drop-shadow(4px 5px 0 #1636395c) }
+.caption { min-height: 29px; padding: 3px 6px; background: linear-gradient(90deg, #082463, #2761a0 65%, #81aaca); color: white; font-weight: bold }
+.caption svg { width: 19px; height: 19px; color: #f8eca9 }
+nav { gap: 0; padding-block: 2px; border-bottom: 1px solid #888; box-shadow: 0 1px white }
+nav button, nav a { box-shadow: none; padding: 3px 10px; min-height: 25px }
+nav button:hover:not(:disabled), nav a:hover { background: var(--blue); color: white }
+nav svg, .title svg, .tree button svg, .form-title svg { color: #173d7e }
+nav :hover svg { color: inherit }
+.folder svg, nav a svg { fill: #ffdc73; color: #7a5817 }
+.library { padding: 13px }
+.catalog { display: grid; grid-template-columns: 218px 1fr; gap: 16px }
+.tree { background: white; box-shadow: var(--well); padding: 13px 9px }
+.tree h1 { margin: 0 3px 16px }
+.folder { margin: 12px 0 4px 4px }
+.tree button { background: white; margin-left: 19px; padding: 3px 6px; box-shadow: none; font-size: 13px; min-height: 25px }
+.tree button[aria-pressed=true] { background: var(--blue); color: white; outline-color: white }
+.tree button[aria-pressed=true] svg { color: inherit }
+.tree button:hover:not(:disabled) { color: white; background: #204f93 }
+.preview img { width: 100%; display: block; border: 2px inset #eeeee8; aspect-ratio: 2.5; object-fit: cover }
+.preview h2 { font-size: 20px; color: #112f61; margin: 14px 0 8px }
+.preview p, .help p { line-height: 1.5 }
+.preview dl, table { margin: 14px 0 4px; font-size: 13px; line-height: 1.65 }
+.preview dl { display: grid; grid-template-columns: 95px 1fr }
+dt { font-weight: bold }
+table { width: 100%; text-align: left; border-collapse: collapse }
+td, th { border: 1px solid #979793; padding: 2px 6px }
+td { background: white; font-family: Consolas, monospace }
+.actions { margin-top: 16px; border-top: 1px solid #898985; box-shadow: inset 0 1px white; padding-top: 14px; justify-content: flex-end; gap: 10px }
+.actions a { min-width: 134px; height: 32px }
+.primary svg, .actions svg { fill: #287240; color: #174e2a; width: 14px }
+dialog { border: 0; width: min(470px,94vw) }
+dialog::backdrop { background: #10192844 }
+dialog button { margin-left: auto; min-height: 21px; padding: 2px 4px }
+dialog button svg { color: black !important; width: 15px !important; height: 15px !important }
+.help { padding: 16px; margin: 6px; background: #fffff5; box-shadow: var(--well) }
+.help h3 { color: var(--blue) }
+.help p { margin: 6px 0 14px }
+.maximized { width: 100%; min-width: 0; align-self: stretch; display: flex; flex-direction: column }
+.lab { display: flex; flex-direction: column; flex: 1; padding: 6px; min-width: 0 }
+.title, .form-title { justify-content: space-between }
+.title { margin: 0 0 6px }
+.title h1 { font-size: 16px; margin-left: 3px }
+.presets { display: flex; gap: 5px; align-items: center }
+.epoch { position: absolute; top: 9px; left: 10px; font: 12px Consolas, monospace; color: #cbd7e2; pointer-events: none }
+.planet-labels, .planet-labels span { position: absolute; top: 0; left: 0; pointer-events: none }
+.planet-labels i { position: absolute; inset: -5px auto auto -5px; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor }
+.planet-labels span[data-sun=true] i { width: 16px; height: 16px; inset: -8px auto auto -8px; box-shadow: 0 0 14px currentColor }
+.planet-labels b { position: absolute; top: -8px; left: var(--offset); white-space: nowrap; font: 13px Tahoma, sans-serif; text-shadow: 1px 1px 2px black; color: color-mix(in srgb, currentColor 50%, white) }
+.planet-labels .left b { left: auto; right: var(--offset) }
+.planet-labels .stagger b { top: 10px }
+.planet-labels .crowded b { display: none }
+.planet-labels .crowded i { width: 5px; height: 5px; inset: -2.5px auto auto -2.5px }
+.workspace { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr) 342px; flex: 1; min-height: 480px }
+.viewer, form { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
+.view-tools, .form-title { min-height: 38px; padding: 3px 6px; background: #c8c8c1; box-shadow: inset 1px 1px white, inset -1px -1px #93938c }
+.view-tools { gap: 16px; flex-wrap: wrap }
+.view-tools button, .form-title button { min-height: 26px; font-size: 13px; padding: 3px 9px }
+.view-tools label, .body-title label { display: flex; align-items: center; gap: 6px; cursor: pointer }
+input[type=checkbox] { margin: 0; width: 15px; height: 15px; accent-color: #173c78; cursor: pointer }
+.elapsed { margin-left: auto }
+output { font: bold 15px Consolas, monospace; min-width: 110px; text-align: right; background: #091c10; color: #92fba4; padding: 4px 7px; box-shadow: var(--well) }
+.scene { position: relative; flex: 1; background: #04070e; min-height: 0; min-width: 0; overflow: hidden; border: 2px inset #efeee6 }
+.scene canvas { touch-action: none; cursor: grab }
+.scene canvas:active { cursor: grabbing }
+.target { font: 13px Consolas, monospace; color: #d3dfeb; position: absolute; left: 10px; bottom: 9px; pointer-events: none; text-shadow: 1px 1px #000 }
+.hint, .status { font-size: 12px; border: 1px inset #eee; padding: 4px 7px }
+.hint { margin: 4px 0 }
+.toolbar { padding: 4px 1px 1px; flex-wrap: wrap }
+.toolbar .primary { min-width: 141px }
+.speed { margin-left: 8px }
+select, input[type=number], .body-title input[type=text] { border: none; background: white; padding: 4px 7px; box-shadow: var(--well); height: 28px }
+select { min-width: 80px }
+.status { margin-left: auto; min-width: 100px; min-height: 28px }
+.status::before { content: ''; height: 9px; width: 9px; border: 1px inset white; background: #888 }
+.Running::before { background: green }
+.Paused::before { background: #fa0 }
+[role=alert] { padding: 7px; color: #820b00 }
+.collision { position: absolute; inset: 8px 8px auto; background: #fff0c2; border: 1px solid #9b5900; font-size: 13px; line-height: 1.4 }
+.timeline { display: flex; align-items: center; gap: 8px; margin: 4px 1px; font: 13px Consolas, monospace }
+.timeline button { min-height: 26px; padding: 3px 9px; font: 13px Tahoma, sans-serif }
+.timeline input { flex: 1; min-width: 0; margin: 0; accent-color: var(--blue); cursor: pointer }
+.timeline input:disabled { cursor: default }
+.timeline input:focus-visible { outline-offset: 1px }
+form { box-shadow: var(--well); padding: 3px }
+.form-title h2 { margin-left: 3px }
+.body-list { overflow-y: auto; flex: 1 1 0; padding: 0 7px 8px }
+.body { border: 1px solid #999993; box-shadow: 1px 1px white, inset 1px 1px white; margin: 18px 0 8px; padding: 0 10px 12px }
+.body-title { margin-top: -12px; background: var(--face); padding: 0 4px; margin-bottom: 8px }
+.body-title input[type=color] { flex: 0 0 28px; width: 28px; height: 28px; background: var(--face); box-shadow: var(--raised); border: none; padding: 4px; cursor: pointer }
+.body-title input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
+.body-title input[type=text] { flex: 1; min-width: 0; font-weight: bold }
+.body-title input:invalid { outline: 1px solid #9b180f; outline-offset: -2px }
+.name-error { color: #9b180f; margin-bottom: 6px; font-size: 13px }
+.body-title label { margin-left: auto; font-size: 13px; white-space: nowrap }
+.body-title button { min-height: 24px; padding: 4px 6px }
+.body-title button svg { height: 14px; width: 14px }
+fieldset { min-width: 0; margin: 0; padding: 0; border: none; font-size: 13px }
+.physical, .vector > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+.vector { margin-top: 10px }
+.vector > div { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px }
+.vector label { display: flex; align-items: center; gap: 4px; padding-top: 4px }
+input[type=number] { width: 100%; min-width: 0; appearance: textfield; font: 14px Consolas, monospace }
+.physical input { margin-top: 4px }
+input::-webkit-inner-spin-button { appearance: none }
+input[type=number]:disabled { color: #393939; background: #e4e3dd }
+input[type=number]:focus-visible, select:focus-visible { outline: 1px solid #275394; outline-offset: -2px }
+@media (min-width: 761px) {
+  .maximized { height: max(610px, 100dvh) }
+}
+@media (max-width: 950px) {
+  .workspace { grid-template-columns: minmax(0,1fr) 305px }
+  .status { display: none }
+  .view-tools { gap: 7px }
+  .toolbar button { padding: 4px 8px }
+}
+@media (max-width: 760px) {
+  .title { flex-wrap: wrap; gap: 5px }
+  .presets { margin-left: auto }
+  .epoch { font-size: 10px }
+  .planet-labels b { font-size: 11px }
+  .workspace { display: flex; flex-direction: column }
+  .scene { flex: none; height: clamp(310px,48dvh,550px) }
+  .body-list { overflow: visible; flex-basis: auto }
+  .hint { display: none }
+  .view-tools, .toolbar { font-size: 13px; gap: 6px }
+  .toolbar { padding: 7px 1px 1px }
+  .toolbar .primary { min-width: 0 }
+  .elapsed { gap: 4px }
+  output { min-width: 75px; font-size: 13px }
+  .speed { margin-left: auto }
+  .title, .title h1 { font-size: 14px }
+  .caption { font-size: 13px }
+  .catalog { grid-template-columns: 1fr; gap: 12px }
+  .tree { padding: 7px; display: flex; flex-wrap: wrap; gap: 4px }
+  .tree button { margin: 0 }
+  .tree h1, .folder { display: none }
+  .library { padding: 8px }
+  .chooser { margin: 10px auto }
+  .actions { justify-content: center }
+  .actions a { min-width: 0; flex: 1; padding-inline: 6px }
+  .target { font-size: 11px }
+}
+@media (max-width: 450px) {
+  .timeline { gap: 4px; font-size: 11px }
+  .timeline button { padding-inline: 6px; font-size: 12px }
+  .timeline svg { display: none }
+  .view-tools { justify-content: space-between }
+  .elapsed { width: 100%; justify-content: space-between }
+  .toolbar button svg { display: none }
+  .toolbar .speed { gap: 3px }
+  select { min-width: 62px; padding: 4px }
+  .tree button { font-size: 12px; padding: 3px }
+  .tree { align-items: flex-start; flex-direction: column }
+  .lab { padding: 4px }
+}

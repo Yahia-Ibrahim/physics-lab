@@ -1,0 +1,11 @@
+:8080 {
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		encode zstd gzip
+		file_server
+	}
+}

@@ -1,0 +1,12 @@
+**
+!apps/
+!apps/api/
+!apps/api/app/
+!apps/api/app/**/*.py
+!apps/api/requirements.txt
+!packages/
+!packages/physics/
+!packages/physics/pyproject.toml
+!packages/physics/src/
+!packages/physics/src/physics_lab/
+!packages/physics/src/physics_lab/**/*.py

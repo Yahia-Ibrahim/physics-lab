@@ -1,0 +1,127 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Playback, historySize } from '../src/features/celestial/services/playback.ts'
+import { firstContact } from '../src/features/celestial/services/collision.ts'
+import { OrbitPath } from '../src/features/celestial/components/orbitPath.ts'
+
+const body = (name, x, y = 0, z = 0) => ({
+  name, position: [x, y, z], velocity: [0, 0, 0], mass: 1, radius: 1,
+})
+const batch = (index, at, step = 0.5) => ({
+  type: 'batch', index,
+  states: Array.from({ length: 32 }, (_, i) => at((index * 32 + i + 1) * step)),
+})
+
+function setup(at) {
+  const requests = []
+  const player = new Playback(at(0).bodies, index => requests.push(index))
+  player.speed = 100
+  player.receive({ type: 'initialized', state: at(0) })
+  return { player, requests }
+}
+
+test('touching and overlapping at startup pause without requesting data', () => {
+  for (const distance of [2, 1, 0]) {
+    const { player, requests } = setup(time => ({ time, bodies: [body('a', 0), body('b', distance)] }))
+    assert.equal(player.collision.time, 0)
+    assert.equal(player.paused, true)
+    assert.deepEqual(requests, [])
+  }
+})
+
+test('tangency, near miss, and earliest of multiple moving pairs in 3D', () => {
+  const at = (t, y) => ({ time: t, bodies: [body('A', t), body('B', t, y, 10 - 20*t)] })
+  assert.equal(firstContact(at(0, 2), at(1, 2), [1, 1]).time, 0.5)
+  assert.equal(firstContact(at(0, 2.00001), at(1, 2.00001), [1, 1]), null)
+  const moving = t => ({ time: t, bodies: [body('A', t), body('B', 10 - 9*t), body('C', t, 6 - 12*t)] })
+  assert.deepEqual(firstContact(moving(0), moving(1), [1, 1, 2]), { time: 0.25, first: 0, second: 2 })
+})
+
+test('fast crossing between batches pauses at first contact on every replay', () => {
+  const at = time => ({ time, bodies: [body('A', 0), body('B', 325 - 20*time)] })
+  const { player, requests } = setup(at)
+  player.receive(batch(0, at))
+  player.advance(0.1)
+  player.receive(batch(1, at))
+  assert.equal(player.collision, null)
+  for (let i = 0; i < 2; i++) {
+    player.advance(0.1)
+    assert.equal(player.time, 16.15)
+    assert.equal(player.paused, true)
+    player.position(1, { set: x => assert(Math.abs(x - 2) < 1e-10) })
+    player.seek(10)
+    assert.equal(player.collision, null)
+    player.togglePause()
+  }
+  assert.deepEqual(requests, [0, 1])
+})
+
+test('rewind clamps to the oldest sample after wrap and replay needs no extra pulls', () => {
+  const at = time => ({ time, bodies: [body('A', 3*time)] })
+  const { player, requests } = setup(at)
+  let sent = 0
+  while (player.time < 1100) {
+    if (requests.length > sent) player.receive(batch(sent++, at))
+    const previous = player.time
+    player.advance(0.1)
+    assert(player.time > previous)
+  }
+  const latest = player.time
+  player.seek(0)
+  assert.equal(player.time, latest - (historySize - 1) / 2)
+  assert.equal(player.current.bodies[0].position[0], player.time * 3)
+  const before = requests.length
+  player.togglePause()
+  for (let i = 0; i < 102; i++) player.advance(0.1)
+  assert.equal(requests.length, before)
+  player.advance(0.1)
+  assert(player.time >= latest)
+  assert.equal(player.current.bodies[0].position[0], player.current.time * 3)
+})
+
+test('a tracked path survives history wrap, rewind and replay without losing its beginning', () => {
+  const at = time => ({ time, bodies: [body('A', time, -time, 5)] })
+  const { player, requests } = setup(at)
+  const path = new OrbitPath('orange', player.cursor)
+  path.update(player, 0)
+  let sent = 0
+  for (let i = 0; i < 240; i++) {
+    if (requests.length > sent) player.receive(batch(sent++, at))
+    player.advance(0.1)
+    path.update(player, 0)
+  }
+  assert(player.oldest > historySize)
+  const points = path.geometry.getAttribute('position')
+  const length = path.geometry.drawRange.count
+  assert.equal(length, player.cursor + 2)
+  assert.equal(points.getX(0), 0)
+  assert.equal(points.getX(1), 0.5)
+  assert.equal(points.getY(2048), -1024)
+  assert.equal(points.getX(length - 1), player.time)
+
+  player.seek(player.earliest + 0.25)
+  path.update(player, 0)
+  assert.equal(path.geometry.drawRange.count, player.oldest + 2)
+  assert.equal(points.getX(player.cursor + 1), player.time)
+  player.seek(player.latest)
+  path.update(player, 0)
+  assert.equal(path.geometry.drawRange.count, length)
+  assert.equal(points.getX(player.oldest + 1), player.earliest + 0.5)
+  assert.equal(points.getX(1), 0.5)
+  path.dispose()
+})
+
+test('retry starts at the buffered endpoint and preserves the original clock', () => {
+  const at = time => ({ time, bodies: [body('A', 0), body('B', 38 - 2*time)] })
+  const { player } = setup(at)
+  player.receive(batch(0, at))
+  player.advance(0.1)
+  assert.equal(player.restartStream().time, 16)
+  const retry = time => ({ time, bodies: at(16 + time).bodies })
+  player.receive({ type: 'initialized', state: retry(0) })
+  player.receive(batch(0, retry, 0.125))
+  player.advance(0.1)
+  assert.equal(player.collision.time, 18)
+  player.seek(0)
+  assert.equal(player.current.bodies[1].position[0], 38)
+})
