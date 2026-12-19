@@ -47,9 +47,11 @@ export function useSimulation(solar = false) {
     async function connect(initial: BodyInput[], retries = 0) {
       try {
         // Two days per solar batch keeps RK45 accurate through Mercury's perihelion.
-        const interval = solar ? 1 / 16 : 0.5
-        const url = await createSimulation(initial, signal, interval / 4 ** retries, solar ? 'normalized' : 'km-kg-s')
+        const interval = (solar ? 1 / 16 : 0.5) / 4 ** retries
+        const start = performance.now()
+        const url = await createSimulation(initial, signal, interval, solar ? 'normalized' : 'km-kg-s')
         if (signal.aborted) return
+        playback.prepareStream(interval, performance.now() - start)
         socket = new WebSocket(url)
         socket.onclose = () => {
           if (!signal.aborted) reset('Stream disconnected. Check the API and run again.')
@@ -68,6 +70,13 @@ export function useSimulation(solar = false) {
               return
             }
             playback.receive(frame)
+            // The local queue now contains everything up to first contact.
+            // Stop the solver without discarding playback or rewind history.
+            if (playback.hasContact) {
+              socket.onmessage = null
+              socket.onclose = null
+              socket.close()
+            }
             if (frame.type === 'initialized' && retries === 0) {
               setPlayer(playback)
               setStatus('Running')

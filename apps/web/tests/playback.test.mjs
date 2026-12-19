@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Playback, historySize } from '../src/features/celestial/services/playback.ts'
+import { Playback, historySize, maxAhead } from '../src/features/celestial/services/playback.ts'
 import { firstContact } from '../src/features/celestial/services/collision.ts'
 import { OrbitPath } from '../src/features/celestial/components/orbitPath.ts'
 
@@ -14,7 +14,7 @@ const batch = (index, at, step = 0.5) => ({
 
 function setup(at) {
   const requests = []
-  const player = new Playback(at(0).bodies, index => requests.push(index))
+  const player = new Playback(at(0).bodies, index => requests.push(index), () => 0)
   player.speed = 100
   player.receive({ type: 'initialized', state: at(0) })
   return { player, requests }
@@ -124,4 +124,85 @@ test('retry starts at the buffered endpoint and preserves the original clock', (
   assert.equal(player.collision.time, 18)
   player.seek(0)
   assert.equal(player.current.bodies[1].position[0], 38)
+})
+
+function delayedSolar(speed, delayMs) {
+  const at = time => ({ time, bodies: [body('Sun', time)] })
+  let now = 0
+  const pending = []
+  const player = new Playback(at(0).bodies, index => pending.push({ index, due: now + delayMs }), () => now)
+  player.speed = speed
+  player.prepareStream(1 / 16, delayMs)
+  player.receive({ type: 'initialized', state: at(0) })
+  function tick() {
+    now += 20
+    while (pending.length && pending[0].due <= now) {
+      player.receive(batch(pending.shift().index, at, 1 / 16))
+    }
+    player.advance(0.02)
+  }
+  return { player, pending, tick }
+}
+
+test('solar playback sustains the selected speed over a 500 ms round trip', () => {
+  for (const speed of [10, 40]) {
+    const { player, pending, tick } = delayedSolar(speed, 500)
+    assert(pending.length > 1)
+    for (let i = 0; i < 24; i++) tick()
+    assert.equal(player.time, 0)
+    for (let i = 0; i < 250; i++) {
+      tick()
+      assert(Math.abs(player.time - speed * (i + 1) * 0.02) < 1e-8)
+    }
+  }
+})
+
+test('queued and outstanding samples stay bounded when paused or slowed down', () => {
+  const { player, pending, tick } = delayedSolar(40, 1500)
+  const requested = pending.length
+  assert.equal(requested * 32, maxAhead)
+  player.togglePause()
+  for (let i = 0; i < 100; i++) tick()
+  assert.equal(player.time, 0)
+  assert.equal(pending.length, 0)
+  player.speed = 0.25
+  player.togglePause()
+  for (let i = 0; i < 100; i++) tick()
+  assert.equal(pending.length, 0)
+  assert(Math.abs(player.time - 0.5) < 1e-8)
+  assert.equal(player.restartStream().time, maxAhead / 16)
+  const slow = delayedSolar(0.25, 500)
+  assert.equal(slow.pending.length, 1)
+})
+
+test('a collision stops outstanding batches from advancing beyond contact', () => {
+  const at = time => ({ time, bodies: [body('A', 0), body('B', 3 - time)] })
+  const requests = []
+  const player = new Playback(at(0).bodies, index => requests.push(index))
+  player.prepareStream(1 / 16, 500)
+  player.receive({ type: 'initialized', state: at(0) })
+  const count = requests.length
+  assert(count > 1)
+  for (const index of [...requests]) player.receive(batch(index, at, 1 / 16))
+  assert.equal(player.hasContact, true)
+  assert.equal(player.collision, null)
+  player.advance(0.1)
+  assert.equal(player.collision.time, 1)
+  assert.equal(requests.length, count)
+  assert.equal(player.restartStream().time, 1)
+})
+
+test('a stream retry forgets outstanding indexes and updates the sample interval', () => {
+  const { player, pending, tick } = delayedSolar(40, 500)
+  assert(pending.length > 1)
+  assert.equal(player.restartStream().time, 0)
+  pending.length = 0
+  player.prepareStream(1 / 64, 500)
+  const at = time => ({ time, bodies: [body('Sun', time)] })
+  player.receive({ type: 'initialized', state: at(0) })
+  assert.equal(pending[0].index, 0)
+  assert.throws(() => player.receive(batch(1, at, 1 / 64)), /Unexpected/)
+  player.receive(batch(0, at, 1 / 64))
+  tick()
+  assert.equal(player.time, 0.5)
 })

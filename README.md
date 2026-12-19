@@ -44,7 +44,7 @@ In **Celestial mechanics**, keep the two starting masses and positions. Set thei
 
 1. [React and Three.js](apps/web) send the initial conditions to [FastAPI](apps/api) and open the returned WebSocket.
 2. The [physics package](packages/physics) integrates mutual gravity with SciPy’s adaptive RK45 solver. Each batch starts from the previous batch’s final state.
-3. The browser requests 32 samples at a time, with one request in flight. Pausing stops further requests. Rendering, rewind and contact detection run in the browser.
+3. The browser requests batches of 32 samples. It adjusts how far ahead to request based on playback speed and response time. Pausing stops new requests. Rendering, rewind and contact detection run in the browser.
 
 Caddy serves the web app and forwards HTTP and WebSocket traffic to one API process. Each simulation stays in memory until the browser disconnects or the API restarts.
 

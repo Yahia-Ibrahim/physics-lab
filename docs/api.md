@@ -36,12 +36,20 @@ after disconnect, completion or failure. An unknown or already claimed ID fails 
 4. After the last finite batch the server sends `{"type":"completed","batches":2}`
    for this example. Set `max_batches` to `null` to continue until disconnect.
 
-The web app requests 32 samples whenever at most 16 remain. The two-body example
+The web app requests batches of 32 samples. The two-body example
 uses 0.5-second samples. The Solar System preset uses `units: "normalized"` with
 kilometers and days, a step of 1/16 day, velocities in km/day, and GM in km³/day²
 in the mass field. The editor and stored preset still use kg, km and km/s.
-Only one request can be pending. Even if paused during a request, at
-most 48 future samples can accumulate. No requests are issued while paused.
+
+The browser can send several consecutive `next` requests before receiving
+the first reply. The server solves them in order. The browser estimates the
+initial delay from the creation request and updates it with each batch's
+round-trip time. It requests enough samples to cover roughly two round trips
+at the current playback speed, with a minimum refill threshold of 16 samples.
+The queue and outstanding requests together hold at most 512 future samples.
+No new requests are issued while paused or replaying history. Replies already
+in flight can still arrive. Detecting contact closes the stream immediately,
+and the viewer finishes playing the buffered motion up to the contact time.
 The client uses simulation timestamps for interpolation, waits when the queue
 empties, and renders on demand. Rewind retains 2,048 complete samples. Each
 tracked path stores its positions separately for the duration of tracking.

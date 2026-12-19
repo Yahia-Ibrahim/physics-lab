@@ -12,7 +12,7 @@ flowchart LR
 
 The browser sends initial conditions once. FastAPI assigns each run an ID and holds its state in memory. The browser claims that ID with a WebSocket within two minutes. Each request advances one batch in a background thread. The server releases the run when its socket closes.
 
-The browser handles playback speed, interpolation, camera controls and collisions. Backpressure limits the queue of future samples to 48. Rewind stores a separate history of 2,048 samples. Tracked paths retain coordinates for the duration of tracking, so their memory use grows with time. See the [protocol](api.md) and [celestial mechanics guide](physics/celestial.md).
+The browser handles playback speed, interpolation, camera controls and collisions. It adjusts the number of outstanding requests to match playback speed and network delay. Queued and requested samples share a limit of 512. Rewind stores a separate history of 2,048 samples. Tracked paths retain coordinates for the duration of tracking, so their memory use grows with time. See the [protocol](api.md) and [celestial mechanics guide](physics/celestial.md).
 
 A single worker handles multiple runs. A second worker would have a different registry and could receive a WebSocket for an ID it does not know. Before distributing runs, route both requests to the same worker or move run ownership to a shared service. Restarting the API loses active runs.
 
