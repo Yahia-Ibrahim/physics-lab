@@ -2,7 +2,7 @@
 
 Build a planetary system, change a velocity, and watch how the orbit changes. Physics Lab runs a Python N-body solver on the server and renders the results in an interactive Three.js scene in your browser.
 
-[Quick start](#quick-start) · [Simulator guide](docs/physics/celestial.md) · [API](docs/api.md) · [Google Cloud deployment](docs/deployment.md) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [Simulator guide](docs/physics/celestial.md) · [API](docs/api.md) · [Development](docs/architecture.md) · [Roadmap](#roadmap)
 
 ![The inner Solar System after 331 simulated days, with orbit trails and editable initial conditions](docs/screenshots/solar-system.png)
 
@@ -10,7 +10,7 @@ Build a planetary system, change a velocity, and watch how the orbit changes. Ph
 
 ## Quick start
 
-Install [Docker with Compose](https://docs.docker.com/compose/install/) and sign in to GitHub with an account that can read this private repository.
+Install [Git](https://git-scm.com/downloads) and [Docker with Compose](https://docs.docker.com/compose/install/), then run the following commands.
 
 ```sh
 git clone https://github.com/Yahia-Ibrahim/physics-lab.git
@@ -46,7 +46,7 @@ In **Celestial mechanics**, keep the two starting masses and positions. Set thei
 2. The [physics package](packages/physics) integrates mutual gravity with SciPy’s adaptive RK45 solver. Each batch starts from the previous batch’s final state.
 3. The browser requests 32 samples at a time, with one request in flight. Pausing stops further requests. Rendering, rewind and contact detection run in the browser.
 
-Caddy serves the web build and forwards HTTP and WebSocket traffic to one API process. Runs live in memory and end on disconnect or restart. For a single Google Cloud VM, start with [Compose over an SSH tunnel](docs/deployment.md). The same setup can also pull prebuilt images.
+Caddy serves the web app and forwards HTTP and WebSocket traffic to one API process. Each simulation stays in memory until the browser disconnects or the API restarts.
 
 See the [architecture and development guide](docs/architecture.md) for local development and tests. The [stream contract](docs/api.md) includes an example request.
 
