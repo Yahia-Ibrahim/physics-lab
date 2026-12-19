@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { createSimulation } from '../services/celestialApi'
+import { createSimulation, decodeFrame } from '../services/celestialApi'
 import { inSolarUnits } from '../services/solarSystem'
 import { Playback } from '../services/playback'
 import type { Collision } from '../services/collision'
-import type { BodyInput, StreamFrame } from '../types'
+import type { BodyInput } from '../types'
 
 export function useSimulation(solar = false) {
   const [player, setPlayer] = useState<Playback | null>(null)
@@ -53,13 +53,14 @@ export function useSimulation(solar = false) {
         if (signal.aborted) return
         playback.prepareStream(interval, performance.now() - start)
         socket = new WebSocket(url)
+        socket.binaryType = 'arraybuffer'
         socket.onclose = () => {
           if (!signal.aborted) reset('Stream disconnected. Check the API and run again.')
         }
         socket.onmessage = event => {
           if (signal.aborted) return
           try {
-            const frame: StreamFrame = JSON.parse(event.data)
+            const frame = decodeFrame(event.data, bodies)
             // A head-on trajectory can hit a point-mass singularity after surface
             // contact but within the same batch. Shorten the failed interval.
             if (frame.type === 'error' && frame.message.startsWith('Integration failed:') && retries < 6) {

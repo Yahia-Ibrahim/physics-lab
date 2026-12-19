@@ -1,6 +1,7 @@
 """Own simulation state and convert solver rows into transport frames."""
 
 import math
+import struct
 from dataclasses import dataclass
 from uuid import uuid4
 
@@ -38,11 +39,19 @@ class SimulationRun:
     def initial_frame(self) -> dict:
         return {"type": "initialized", "state": self.snapshot(0.0, self.simulation.current_state.state_vector)}
 
-    def next_batch(self, index: int) -> dict:
+    def next_batch(self, index: int, binary: bool = False) -> dict | bytes:
         start = self.simulation.current_time
         end = start + self.time_step * self.batch_steps
         rows = self.simulation.solve_batch(start, end, self.time_step)
         # The solver returns one row per requested time step, excluding start.
+        if binary:
+            # Preserve the solver's double precision and original vector order.
+            # Body names are constant and already sent in the initial frame.
+            pack_row = struct.Struct(f"<{1 + 6 * len(self.names)}d").pack
+            return struct.pack("<I", index) + b"".join(
+                pack_row(start + (step + 1) * self.time_step, *row)
+                for step, row in enumerate(rows)
+            )
         return {
             "type": "batch",
             "index": index,

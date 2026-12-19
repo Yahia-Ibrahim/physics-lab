@@ -1,3 +1,5 @@
+import struct
+
 from fastapi.testclient import TestClient
 import pytest
 
@@ -42,6 +44,38 @@ def test_rejects_nonfinite_input():
         "bodies": [{"name": "bad", "mass": "NaN", "radius": 1, "position": [0, 0, 0]}]
     })
     assert response.status_code == 422
+
+
+def test_binary_batches_match_json_for_pipelined_pulls():
+    config = {
+        "flow": "pull", "batch_steps": 3, "max_batches": 2,
+        "bodies": [
+            {"name": "a", "mass": 1, "radius": 0.1, "position": [0, 0, 0]},
+            {"name": "b", "mass": 0.01, "radius": 0.1,
+             "position": [2, 1, 3], "velocity": [0, -0.5, 0.1]},
+        ],
+    }
+    with TestClient(app) as client:
+        def stream():
+            return client.post("/api/v1/celestial/simulations", json=config).json()["stream_url"]
+
+        with client.websocket_connect(stream()) as plain, \
+                client.websocket_connect(stream() + "?batch_format=f64") as binary:
+            assert binary.receive_json() == plain.receive_json()
+            for index in range(2):
+                for socket in (plain, binary):
+                    socket.send_json({"type": "next", "index": index})
+            for index in range(2):
+                expected = plain.receive_json()
+                payload = binary.receive_bytes()
+                assert struct.unpack_from("<I", payload)[0] == expected["index"] == index
+                rows = list(struct.iter_unpack("<13d", payload[4:]))
+                assert len(rows) == 3
+                for row, state in zip(rows, expected["states"]):
+                    a, b = state["bodies"]
+                    assert row == (state["time"], *a["position"], *b["position"],
+                                   *a["velocity"], *b["velocity"])
+            assert binary.receive_json() == plain.receive_json() == {"type": "completed", "batches": 2}
 
 
 def test_pull_advances_only_on_ordered_requests():

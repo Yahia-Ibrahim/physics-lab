@@ -8,6 +8,7 @@ from app.services.simulation_service import SimulationRun
 
 
 async def stream_simulation(websocket: WebSocket, run: SimulationRun) -> None:
+    binary = websocket.query_params.get("batch_format") == "f64"
     await websocket.accept()
     try:
         await websocket.send_json(run.initial_frame())
@@ -20,8 +21,11 @@ async def stream_simulation(websocket: WebSocket, run: SimulationRun) -> None:
                     await websocket.send_json({"type": "error", "message": f"Expected batch {index}"})
                     return
             # SciPy is synchronous; keep the event loop free for other clients.
-            frame = await asyncio.to_thread(run.next_batch, index)
-            await websocket.send_json(frame)
+            frame = await asyncio.to_thread(run.next_batch, index, binary)
+            if isinstance(frame, bytes):
+                await websocket.send_bytes(frame)
+            else:
+                await websocket.send_json(frame)
             index += 1
             if not run.pull and run.batch_interval:
                 await asyncio.sleep(run.batch_interval)

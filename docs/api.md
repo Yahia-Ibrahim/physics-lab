@@ -54,6 +54,18 @@ The client uses simulation timestamps for interpolation, waits when the queue
 empties, and renders on demand. Rewind retains 2,048 complete samples. Each
 tracked path stores its positions separately for the duration of tracking.
 
+## Compact WebSocket batches
+
+The browser adds `?batch_format=f64` to the returned WebSocket URL. Only
+batch replies change format. Initialization, pull requests, completion and
+errors still use JSON. Clients that omit the parameter receive JSON throughout.
+
+Each binary message starts with the batch index as a little-endian unsigned
+32-bit integer. It contains `batch_steps` rows of little-endian 64-bit floats.
+Each row holds the timestamp, the XYZ positions of all bodies in initialization
+order and then their XYZ velocities in that same order. The nine-body Solar
+System preset uses 14,084 bytes for a 32-sample message before compression.
+
 ## Compatibility
 
 Omitting `flow` selects `push`. The server sends batches automatically and waits

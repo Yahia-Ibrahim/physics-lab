@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Playback, historySize, maxAhead } from '../src/features/celestial/services/playback.ts'
 import { firstContact } from '../src/features/celestial/services/collision.ts'
+import { decodeFrame } from '../src/features/celestial/services/celestialApi.ts'
 import { OrbitPath } from '../src/features/celestial/components/orbitPath.ts'
 
 const body = (name, x, y = 0, z = 0) => ({
@@ -19,6 +20,26 @@ function setup(at) {
   player.receive({ type: 'initialized', state: at(0) })
   return { player, requests }
 }
+
+test('binary frames retain both vectors for every body and JSON remains compatible', () => {
+  const frame = batch(3, time => ({
+    time, bodies: [
+      { name: 'A', position: [time, -1, Math.PI], velocity: [4, 5, 6] },
+      { name: 'B', position: [1e10 + time, 8, 9], velocity: [10, -11, 1e-12] },
+    ],
+  }))
+  const bodies = frame.states[0].bodies
+  const bytes = Buffer.alloc(4 + 32 * 13 * 8)
+  let offset = bytes.writeUInt32LE(3)
+  for (const { time, bodies: [a, b] } of frame.states) {
+    for (const n of [time, ...a.position, ...b.position, ...a.velocity, ...b.velocity]) {
+      offset = bytes.writeDoubleLE(n, offset)
+    }
+  }
+  assert.deepEqual(decodeFrame(bytes.buffer, bodies), frame)
+  assert.deepEqual(decodeFrame(JSON.stringify(frame), bodies), frame)
+  assert.throws(() => decodeFrame(bytes.buffer.slice(0, -1), bodies), /batch size/)
+})
 
 test('touching and overlapping at startup pause without requesting data', () => {
   for (const distance of [2, 1, 0]) {
